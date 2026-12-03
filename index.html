@@ -42,7 +42,7 @@
       <div class="p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 class="text-lg font-bold text-slate-800">📅 สถานะการจ่ายเงินรายเดือน (คลิกชื่อเพื่อเปลี่ยนสถานะ)</h2>
-          <p class="text-xs text-slate-500">จ่ายครบ 3 คน = 6,000 บาท/เดือน</p>
+          <p class="text-xs text-slate-500">จ่ายครบ 3 คน = 6,000 บาท/เดือน (บวกรายรับเพิ่มเติมให้อัตโนมัติ)</p>
         </div>
         <button onclick="addNewMonth()" class="px-3.5 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold rounded-xl transition">+ เพิ่มเดือนถัดไป</button>
       </div>
@@ -63,8 +63,15 @@
     </section>
 
     <section class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
-      <h2 class="text-lg font-bold text-slate-800 mb-4">📝 บันทึก / อัปเดตกิจกรรมหรือรายจ่ายใหม่</h2>
+      <h2 class="text-lg font-bold text-slate-800 mb-4">📝 บันทึกรายรับ / รายจ่าย / กิจกรรมใหม่</h2>
       <form id="activity-form" onsubmit="handleAddActivity(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+        <div class="sm:col-span-2">
+          <label class="block text-xs font-medium text-slate-600 mb-1">ประเภท</label>
+          <select id="input-type" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="expense">🔴 รายจ่าย (-)</option>
+            <option value="income">🟢 รายรับ (+)</option>
+          </select>
+        </div>
         <div class="sm:col-span-2">
           <label class="block text-xs font-medium text-slate-600 mb-1">ผู้บันทึก</label>
           <select id="input-member" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
@@ -77,13 +84,13 @@
           <label class="block text-xs font-medium text-slate-600 mb-1">เดือน</label>
           <select id="input-month" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
         </div>
-        <div class="sm:col-span-5">
-          <label class="block text-xs font-medium text-slate-600 mb-1">รายละเอียดกิจกรรม / รายการจ่าย</label>
-          <input type="text" id="input-desc" required placeholder="เช่น ค่าอาหาร, ทริปเที่ยว, นัดประชุม..." class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        <div class="sm:col-span-3">
+          <label class="block text-xs font-medium text-slate-600 mb-1">รายละเอียด</label>
+          <input type="text" id="input-desc" required placeholder="เช่น ค่าอาหาร, ดอกเบี้ย, เงินคืน..." class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
         </div>
         <div class="sm:col-span-2">
           <label class="block text-xs font-medium text-slate-600 mb-1">จำนวนเงิน (บาท)</label>
-          <input type="number" id="input-amount" min="0" value="0" required class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <input type="number" id="input-amount" min="0" step="any" value="0" required class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
         </div>
         <div class="sm:col-span-1 flex items-end">
           <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2 px-3 rounded-xl text-sm transition shadow-sm">เพิ่ม</button>
@@ -94,7 +101,7 @@
     <section class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
       <div class="p-5 border-b border-slate-100 flex items-center justify-between">
         <div>
-          <h2 class="text-lg font-bold text-slate-800">📋 รายการกิจกรรมและรายจ่ายทั้งหมด</h2>
+          <h2 class="text-lg font-bold text-slate-800">📋 รายการรายรับ รายจ่าย และกิจกรรมทั้งหมด</h2>
           <p class="text-xs text-slate-500">ทุกคนสามารถแก้ไขรายละเอียดหรือลบรายการได้</p>
         </div>
       </div>
@@ -117,11 +124,11 @@
         { id: "Dec-26", paid: { JINNY: true, MILK: true, MIX: true } }
       ],
       activities: [
-        { id: "act-1", month: "Jun-26", member: "MIX", desc: "รายจ่ายประจำเดือน Jun-26 (คลิกแก้ไขรายละเอียดได้)", amount: 1020, updatedAt: "2026-06-01" },
-        { id: "act-2", month: "Jul-26", member: "JINNY", desc: "รายจ่ายประจำเดือน Jul-26 (คลิกแก้ไขรายละเอียดได้)", amount: 1770, updatedAt: "2026-07-01" },
-        { id: "act-3", month: "Aug-26", member: "MILK", desc: "รายจ่ายประจำเดือน Aug-26 (คลิกแก้ไขรายละเอียดได้)", amount: 1020, updatedAt: "2026-08-01" },
-        { id: "act-4", month: "Sep-26", member: "MIX", desc: "รายจ่ายประจำเดือน Sep-26 (คลิกแก้ไขรายละเอียดได้)", amount: 6620, updatedAt: "2026-09-01" },
-        { id: "act-5", month: "Oct-26", member: "JINNY", desc: "รายจ่ายประจำเดือน Oct-26 (คลิกแก้ไขรายละเอียดได้)", amount: 1480, updatedAt: "2026-10-01" }
+        { id: "act-1", type: "expense", month: "Jun-26", member: "MIX", desc: "รายจ่ายประจำเดือน Jun-26 (คลิกแก้ไขรายละเอียดได้)", amount: 1020, updatedAt: "2026-06-01" },
+        { id: "act-2", type: "expense", month: "Jul-26", member: "JINNY", desc: "รายจ่ายประจำเดือน Jul-26 (คลิกแก้ไขรายละเอียดได้)", amount: 1770, updatedAt: "2026-07-01" },
+        { id: "act-3", type: "expense", month: "Aug-26", member: "MILK", desc: "รายจ่ายประจำเดือน Aug-26 (คลิกแก้ไขรายละเอียดได้)", amount: 1020, updatedAt: "2026-08-01" },
+        { id: "act-4", type: "expense", month: "Sep-26", member: "MIX", desc: "รายจ่ายประจำเดือน Sep-26 (คลิกแก้ไขรายละเอียดได้)", amount: 6620, updatedAt: "2026-09-01" },
+        { id: "act-5", type: "expense", month: "Oct-26", member: "JINNY", desc: "รายจ่ายประจำเดือน Oct-26 (คลิกแก้ไขรายละเอียดได้)", amount: 1480, updatedAt: "2026-10-01" }
       ]
     };
 
@@ -204,12 +211,13 @@
 
     function handleAddActivity(e) {
       e.preventDefault();
+      const type = document.getElementById("input-type").value;
       const member = document.getElementById("input-member").value;
       const month = document.getElementById("input-month").value;
       const desc = document.getElementById("input-desc").value.trim();
       const amount = parseFloat(document.getElementById("input-amount").value) || 0;
       if (!desc) return;
-      appState.activities.unshift({ id: "act-" + Date.now(), month, member, desc, amount, updatedAt: new Date().toLocaleDateString("th-TH") });
+      appState.activities.unshift({ id: "act-" + Date.now(), type, month, member, desc, amount, updatedAt: new Date().toLocaleDateString("th-TH") });
       document.getElementById("input-desc").value = "";
       document.getElementById("input-amount").value = "0";
       saveState();
@@ -218,7 +226,7 @@
     function editActivity(id) {
       const item = appState.activities.find(a => a.id === id);
       if (!item) return;
-      const newDesc = prompt("แก้ไขรายละเอียดกิจกรรม / รายจ่าย:", item.desc);
+      const newDesc = prompt("แก้ไขรายละเอียดรายการ:", item.desc);
       if (newDesc === null) return;
       const newAmountStr = prompt("แก้ไขจำนวนเงิน (บาท):", item.amount);
       if (newAmountStr === null) return;
@@ -242,8 +250,16 @@
       if (currentSelected && appState.months.some(m => m.id === currentSelected)) monthSelect.value = currentSelected;
 
       document.getElementById("monthly-table-body").innerHTML = appState.months.map((m, idx) => {
-        const income = ["JINNY", "MILK", "MIX"].filter(name => m.paid[name]).length * 2000;
-        const expense = appState.activities.filter(a => a.month === m.id).reduce((sum, a) => sum + (Number(a.amount) || 0), 0);
+        const baseIncome = ["JINNY", "MILK", "MIX"].filter(name => m.paid[name]).length * 2000;
+        const extraIncome = appState.activities
+          .filter(a => a.month === m.id && a.type === "income")
+          .reduce((sum, a) => sum + (Number(a.amount) || 0), 0);
+        const income = baseIncome + extraIncome;
+
+        const expense = appState.activities
+          .filter(a => a.month === m.id && a.type !== "income")
+          .reduce((sum, a) => sum + (Number(a.amount) || 0), 0);
+
         const balance = income - expense;
         totalIncome += income; totalExpense += expense;
 
@@ -269,10 +285,22 @@
       listEl.innerHTML = appState.activities.length === 0
         ? `<p class="p-6 text-center text-sm text-slate-400">ยังไม่มีรายการกิจกรรม</p>`
         : appState.activities.map(act => {
+            const isIncome = act.type === "income";
             const badgeColor = act.member === "JINNY" ? "bg-pink-100 text-pink-700" : act.member === "MILK" ? "bg-sky-100 text-sky-700" : "bg-amber-100 text-amber-700";
+            const typeBadge = isIncome
+              ? `<span class="px-2 py-0.5 rounded-md text-xs font-semibold bg-emerald-100 text-emerald-700">รายรับ</span>`
+              : `<span class="px-2 py-0.5 rounded-md text-xs font-semibold bg-rose-100 text-rose-700">รายจ่าย</span>`;
+            const amountText = act.amount > 0
+              ? (isIncome ? "+" : "-") + Number(act.amount).toLocaleString() + " ฿"
+              : "กิจกรรมทั่วไป";
+            const amountColor = act.amount > 0
+              ? (isIncome ? "text-emerald-600" : "text-rose-600")
+              : "text-slate-500";
+
             return `<div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50">
               <div class="space-y-1">
-                <div class="flex items-center gap-2">
+                <div class="flex flex-wrap items-center gap-2">
+                  ${typeBadge}
                   <span class="px-2 py-0.5 rounded-md text-xs font-bold ${badgeColor}">${act.member}</span>
                   <span class="text-xs font-semibold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-md">${act.month}</span>
                   <span class="text-xs text-slate-400">อัปเดต: ${act.updatedAt || "-"}</span>
@@ -280,7 +308,7 @@
                 <p class="text-sm font-medium text-slate-800">${act.desc}</p>
               </div>
               <div class="flex items-center gap-3 self-end sm:self-center">
-                <span class="text-sm font-bold ${act.amount > 0 ? "text-rose-600" : "text-slate-500"}">${act.amount > 0 ? "-" + Number(act.amount).toLocaleString() + " ฿" : "กิจกรรมทั่วไป"}</span>
+                <span class="text-sm font-bold ${amountColor}">${amountText}</span>
                 <button onclick="editActivity('${act.id}')" class="text-xs px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium">แก้ไข</button>
                 <button onclick="deleteActivity('${act.id}')" class="text-xs px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 font-medium">ลบ</button>
               </div>
