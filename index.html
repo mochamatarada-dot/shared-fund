@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>กองกลาง JINNY • MILK • MIX</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Prompt', sans-serif; background-color: #f8fafc; }
+  </style>
+</head>
+<body class="text-slate-800 pb-16">
+
+  <!-- Header -->
+  <header class="bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-md">
+    <div class="max-w-5xl mx-auto px-4 py-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div>
+        <h1 class="text-2xl font-bold tracking-tight">💰 บัญชีกองกลาง & กิจกรรมกลุ่ม</h1>
+        <p class="text-indigo-100 text-sm mt-1">สมาชิก: <span class="font-semibold text-white">JINNY • MILK • MIX</span> (คนละ 2,000 บาท/เดือน)</p>
+      </div>
+      <div id="sync-status" class="inline-flex items-center gap-2 bg-white/15 px-3 py-1.5 rounded-full text-xs font-medium">
+        <span class="w-2 h-2 rounded-full bg-amber-300 animate-pulse" id="sync-dot"></span>
+        <span id="sync-text">กำลังเชื่อมต่อฐานข้อมูล...</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 mt-6 space-y-6">
+
+    <!-- Summary Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
+        <p class="text-xs font-medium text-slate-500">รายรับรวมทั้งหมด</p>
+        <p id="total-income" class="text-2xl font-bold text-emerald-600 mt-1">0 ฿</p>
+      </div>
+      <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
+        <p class="text-xs font-medium text-slate-500">รายจ่ายรวมทั้งหมด</p>
+        <p id="total-expense" class="text-2xl font-bold text-rose-600 mt-1">0 ฿</p>
+      </div>
+      <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
+        <p class="text-xs font-medium text-slate-500">ยอดเงินคงเหลือสุทธิ</p>
+        <p id="net-balance" class="text-2xl font-bold text-indigo-600 mt-1">0 ฿</p>
+      </div>
+    </div>
+
+    <!-- Monthly Income & Status Table -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+      <div class="p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-bold text-slate-800">📅 สถานะการจ่ายเงินรายเดือน (คลิกชื่อเพื่อเปลี่ยนสถานะ)</h2>
+          <p class="text-xs text-slate-500">จ่ายครบ 3 คน = 6,000 บาท/เดือน</p>
+        </div>
+        <button onclick="addNewMonth()" class="px-3.5 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold rounded-xl transition">
+          + เพิ่มเดือนถัดไป
+        </button>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-slate-50 text-slate-600 font-medium border-b border-slate-100">
+            <tr>
+              <th class="py-3 px-4">เดือน</th>
+              <th class="py-3 px-4 text-center">สถานะสมาชิก (คนละ 2,000 ฿)</th>
+              <th class="py-3 px-4 text-right">รายรับ</th>
+              <th class="py-3 px-4 text-right">รายจ่าย</th>
+              <th class="py-3 px-4 text-right">คงเหลือเดือนนี้</th>
+            </tr>
+          </thead>
+          <tbody id="monthly-table-body" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Add Activity / Expense Form -->
+    <section class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
+      <h2 class="text-lg font-bold text-slate-800 mb-4">📝 บันทึก / อัปเดตกิจกรรมหรือรายจ่ายใหม่</h2>
+      <form id="activity-form" onsubmit="handleAddActivity(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+        <div class="sm:col-span-2">
+          <label class="block text-xs font-medium text-slate-600 mb-1">ผู้บันทึก</label>
+          <select id="input-member" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="JINNY">JINNY</option>
+            <option value="MILK">MILK</option>
+            <option value="MIX">MIX</option>
+          </select>
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block text-xs font-medium text-slate-600 mb-1">เดือน</label>
+          <select id="input-month" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+        </div>
+        <div class="sm:col-span-5">
+          <label class="block text-xs font-medium text-slate-600 mb-1">รายละเอียดกิจกรรม / รายการจ่าย</label>
+          <input type="text" id="input-desc" required placeholder="เช่น ค่าอาหาร, ทริปเที่ยว, นัดประชุม..." class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block text-xs font-medium text-slate-600 mb-1">จำนวนเงิน (บาท)</label>
+          <input type="number" id="input-amount" min="0" value="0" required class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div class="sm:col-span-1 flex items-end">
+          <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2 px-3 rounded-xl text-sm transition shadow-sm">
+            เพิ่ม
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Activity Log List -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+      <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <h2 class="text-lg font-bold text-slate-800">📋 รายการกิจกรรมและรายจ่ายทั้งหมด</h2>
+          <p class="text-xs text-slate-500">ทุกคนสามารถแก้ไขรายละเอียดหรือลบรายการได้</p>
+        </div>
+      </div>
+      <div id="activity-list" class="divide-y divide-slate-100"></div>
+    </section>
+
+  </main>
+
+  <script>
+    // ==========================================
+    // 1. ข้อมูลตั้งต้น (May-26 ถึง Dec-26)
+    // ==========================================
+    const DEFAULT_DATA = {
+      months: [
