@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>กองกลาง JINNY • MILK • MIX</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
   <style>body { font-family: 'Prompt', sans-serif; background-color: #f8fafc; }</style>
 </head>
@@ -23,6 +24,7 @@
   </header>
 
   <main class="max-w-5xl mx-auto px-4 mt-6 space-y-6">
+    <!-- Summary Cards -->
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
       <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
         <p class="text-xs font-medium text-slate-500">รายรับรวมทั้งหมด</p>
@@ -38,6 +40,7 @@
       </div>
     </div>
 
+    <!-- Monthly Table -->
     <section class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
       <div class="p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -62,8 +65,30 @@
       </div>
     </section>
 
-    <section class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
-      <h2 class="text-lg font-bold text-slate-800 mb-4">📝 บันทึกรายรับ / รายจ่าย / กิจกรรมใหม่</h2>
+    <!-- Add Activity / Slip OCR Form -->
+    <section class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="text-lg font-bold text-slate-800">📝 บันทึกรายรับ / รายจ่าย / กิจกรรมใหม่</h2>
+        <div class="flex items-center gap-2">
+          <label for="slip-upload" class="cursor-pointer inline-flex items-center gap-2 px-3.5 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-xl text-xs font-semibold transition">
+            <span>📷 อ่านสลิปอัตโนมัติ</span>
+          </label>
+          <input type="file" id="slip-upload" accept="image/*" class="hidden" onchange="handleSlipUpload(event)" />
+        </div>
+      </div>
+
+      <!-- Slip OCR Preview & Status Bar -->
+      <div id="ocr-status-box" class="hidden p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <img id="slip-preview-thumb" src="" class="w-12 h-12 object-cover rounded-lg border border-slate-200 hidden" />
+          <div>
+            <p id="ocr-status-text" class="text-xs font-semibold text-indigo-700">กำลังอ่านข้อมูลจากสลิป...</p>
+            <p id="ocr-sub-text" class="text-[11px] text-slate-500">ครั้งแรกอาจใช้เวลาโหลดตัวอ่านภาษาไทย 3-5 วินาที</p>
+          </div>
+        </div>
+        <button type="button" onclick="clearSlipAttachment()" class="text-xs text-rose-500 hover:underline">ลบรูปแนบ</button>
+      </div>
+
       <form id="activity-form" onsubmit="handleAddActivity(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-3">
         <div class="sm:col-span-2">
           <label class="block text-xs font-medium text-slate-600 mb-1">ประเภท</label>
@@ -98,16 +123,30 @@
       </form>
     </section>
 
+    <!-- Activity List -->
     <section class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
       <div class="p-5 border-b border-slate-100 flex items-center justify-between">
         <div>
           <h2 class="text-lg font-bold text-slate-800">📋 รายการรายรับ รายจ่าย และกิจกรรมทั้งหมด</h2>
-          <p class="text-xs text-slate-500">ทุกคนสามารถแก้ไขรายละเอียดหรือลบรายการได้</p>
+          <p class="text-xs text-slate-500">ทุกคนสามารถแก้ไขรายละเอียด ดูรูปสลิป หรือลบรายการได้</p>
         </div>
       </div>
       <div id="activity-list" class="divide-y divide-slate-100"></div>
     </section>
   </main>
+
+  <!-- Slip Image Modal -->
+  <div id="slip-modal" onclick="closeSlipModal()" class="hidden fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4">
+    <div onclick="event.stopPropagation()" class="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl">
+      <div class="p-3 border-b border-slate-100 flex items-center justify-between">
+        <span class="text-sm font-bold text-slate-800">🧾 หลักฐานสลิป</span>
+        <button onclick="closeSlipModal()" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold">ปิด</button>
+      </div>
+      <div class="p-4 bg-slate-900 flex justify-center">
+        <img id="slip-modal-img" src="" class="max-h-[75vh] object-contain rounded-lg" />
+      </div>
+    </div>
+  </div>
 
   <script>
     const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzl7jwUMyzr_Ma33fIRA9p57dfbqNKrGTgcXXAzFwOrJspCE9AYFGSajSEL5RXgiuCvwg/exec";
@@ -135,6 +174,125 @@
     const LOCAL_CACHE_KEY = "jinny_milk_mix_gsheet_v4";
     let appState = JSON.parse(localStorage.getItem(LOCAL_CACHE_KEY)) || JSON.parse(JSON.stringify(DEFAULT_DATA));
     let isSaving = false;
+    let currentSlipBase64 = "";
+
+    // Compress image so Google Sheets A1 cell (50,000 char limit) can store multiple slips safely
+    function compressImage(file, maxWidth = 420, quality = 0.55) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement("canvas");
+            const scale = Math.min(1, maxWidth / img.width);
+            canvas.width = img.width * scale;
+            canvas.height = img.height * scale;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL("image/jpeg", quality));
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handleSlipUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const statusBox = document.getElementById("ocr-status-box");
+      const statusText = document.getElementById("ocr-status-text");
+      const subText = document.getElementById("ocr-sub-text");
+      const thumb = document.getElementById("slip-preview-thumb");
+
+      statusBox.classList.remove("hidden");
+      statusText.textContent = "⏳ กำลังสแกนอ่านตัวเลขจากสลิป...";
+      subText.textContent = "กรุณารอสักครู่ ระบบกำลังอ่านข้อความภาษาไทยและอังกฤษ";
+
+      // Compress image for storage & display thumbnail
+      currentSlipBase64 = await compressImage(file);
+      thumb.src = currentSlipBase64;
+      thumb.classList.remove("hidden");
+
+      try {
+        const result = await Tesseract.recognize(file, "tha+eng");
+        const rawText = result.data.text || "";
+        const parsed = parseThaiSlipText(rawText);
+
+        if (parsed.amount > 0) {
+          document.getElementById("input-amount").value = parsed.amount;
+        }
+        if (parsed.desc) {
+          document.getElementById("input-desc").value = parsed.desc;
+        }
+
+        statusText.textContent = parsed.amount > 0
+          ? `✅ อ่านยอดเงินสำเร็จ: ${parsed.amount.toLocaleString()} บาท (ตรวจสอบความถูกต้องก่อนกดเพิ่ม)`
+          : "⚠️ อ่านตัวเลขไม่ชัดเจน กรุณากรอกจำนวนเงินเอง (รูปสลิปถูกแนบให้แล้ว)";
+        subText.textContent = parsed.desc ? `รายละเอียดที่ดึงได้: ${parsed.desc}` : "สามารถพิมพ์แก้ไขรายละเอียดได้ตามต้องการ";
+      } catch (err) {
+        statusText.textContent = "⚠️ ไม่สามารถอ่านข้อความอัตโนมัติได้ กรุณากรอกตัวเลขเอง";
+        subText.textContent = "รูปสลิปถูกแนบพร้อมบันทึกแล้ว";
+      }
+    }
+
+    function parseThaiSlipText(text) {
+      const lines = text.split("\n").map(l => l.trim()).filter(Boolean);
+      let amount = 0;
+
+      // 1. Look for lines containing keywords like จำนวน, ยอดเงิน, THB, บาท and decimal numbers
+      const amountCandidates = [];
+      for (const line of lines) {
+        const matches = line.match(/(\d{1,3}(?:,\d{3})*\.\d{2})/g);
+        if (matches) {
+          for (const m of matches) {
+            const val = parseFloat(m.replace(/,/g, ""));
+            // Ignore fee lines (0.00)
+            if (val > 0 && !line.includes("ค่าธรรมเนียม") && !line.toLowerCase().includes("fee")) {
+              amountCandidates.push({ val, priority: /จำนวน|ยอด|บาท|thb|amount/i.test(line) ? 2 : 1 });
+            }
+          }
+        }
+      }
+
+      if (amountCandidates.length > 0) {
+        amountCandidates.sort((a, b) => b.priority - a.priority || b.val - a.val);
+        amount = amountCandidates[0].val;
+      }
+
+      // 2. Try extracting memo or recipient name
+      let desc = "";
+      const memoLine = lines.find(l => /บันทึกช่วยจำ|memo|หมายเหตุ|รายการ/i.test(l));
+      if (memoLine) {
+        desc = memoLine.replace(/บันทึกช่วยจำ|memo|หมายเหตุ|[:：]/gi, "").trim();
+      }
+      if (!desc) {
+        const toLine = lines.find(l => /^(ไปยัง|ผู้รับ|นาย|นาง|นางสาว|บจก|หจก|ร้าน|บริษัท)/i.test(l));
+        if (toLine) desc = `โอนเงิน (${toLine.slice(0, 35)})`;
+      }
+      if (!desc) desc = "โอนเงินตามสลิป";
+
+      return { amount, desc };
+    }
+
+    function clearSlipAttachment() {
+      currentSlipBase64 = "";
+      document.getElementById("slip-upload").value = "";
+      document.getElementById("ocr-status-box").classList.add("hidden");
+      document.getElementById("slip-preview-thumb").classList.add("hidden");
+    }
+
+    function openSlipModal(id) {
+      const item = appState.activities.find(a => a.id === id);
+      if (!item || !item.slip) return;
+      document.getElementById("slip-modal-img").src = item.slip;
+      document.getElementById("slip-modal").classList.remove("hidden");
+    }
+
+    function closeSlipModal() {
+      document.getElementById("slip-modal").classList.add("hidden");
+    }
 
     function setSyncStatus(status, text) {
       const dot = document.getElementById("sync-dot");
@@ -182,7 +340,11 @@
       isSaving = true;
       setSyncStatus("saving", "กำลังบันทึกข้อมูล...");
       try {
-        await fetch(GOOGLE_SCRIPT_URL, { method: "POST", body: JSON.stringify(appState) });
+        const payload = JSON.stringify(appState);
+        if (payload.length > 48000) {
+          alert("⚠️ ข้อมูลและรูปสลิปรวมกันใกล้เต็มความจุ Google Sheets แล้ว แนะนำให้ลบรูปสลิปเก่าบางรายการออก");
+        }
+        await fetch(GOOGLE_SCRIPT_URL, { method: "POST", body: payload });
         setSyncStatus("online", "บันทึกข้อมูลตรงกันทุกคนแล้ว");
       } catch (e) {
         setSyncStatus("offline", "บันทึกไม่สำเร็จ");
@@ -217,9 +379,22 @@
       const desc = document.getElementById("input-desc").value.trim();
       const amount = parseFloat(document.getElementById("input-amount").value) || 0;
       if (!desc) return;
-      appState.activities.unshift({ id: "act-" + Date.now(), type, month, member, desc, amount, updatedAt: new Date().toLocaleDateString("th-TH") });
+
+      const newAct = {
+        id: "act-" + Date.now(),
+        type,
+        month,
+        member,
+        desc,
+        amount,
+        updatedAt: new Date().toLocaleDateString("th-TH")
+      };
+      if (currentSlipBase64) newAct.slip = currentSlipBase64;
+
+      appState.activities.unshift(newAct);
       document.getElementById("input-desc").value = "";
       document.getElementById("input-amount").value = "0";
+      clearSlipAttachment();
       saveState();
     }
 
@@ -296,6 +471,9 @@
             const amountColor = act.amount > 0
               ? (isIncome ? "text-emerald-600" : "text-rose-600")
               : "text-slate-500";
+            const slipBtn = act.slip
+              ? `<button onclick="openSlipModal('${act.id}')" class="text-xs px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-medium">🖼️ ดูสลิป</button>`
+              : "";
 
             return `<div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50">
               <div class="space-y-1">
@@ -307,8 +485,9 @@
                 </div>
                 <p class="text-sm font-medium text-slate-800">${act.desc}</p>
               </div>
-              <div class="flex items-center gap-3 self-end sm:self-center">
-                <span class="text-sm font-bold ${amountColor}">${amountText}</span>
+              <div class="flex items-center gap-2 self-end sm:self-center">
+                <span class="text-sm font-bold mr-1 ${amountColor}">${amountText}</span>
+                ${slipBtn}
                 <button onclick="editActivity('${act.id}')" class="text-xs px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium">แก้ไข</button>
                 <button onclick="deleteActivity('${act.id}')" class="text-xs px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 font-medium">ลบ</button>
               </div>
