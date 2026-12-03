@@ -20,8 +20,8 @@
         <p class="text-indigo-100 text-sm mt-1">สมาชิก: <span class="font-semibold text-white">JINNY • MILK • MIX</span> (คนละ 2,000 บาท/เดือน)</p>
       </div>
       <div id="sync-status" class="inline-flex items-center gap-2 bg-white/15 px-3 py-1.5 rounded-full text-xs font-medium">
-        <span class="w-2 h-2 rounded-full bg-amber-300 animate-pulse" id="sync-dot"></span>
-        <span id="sync-text">กำลังเชื่อมต่อฐานข้อมูล...</span>
+        <span class="w-2 h-2 rounded-full bg-emerald-400" id="sync-dot"></span>
+        <span id="sync-text">พร้อมใช้งาน</span>
       </div>
     </div>
   </header>
@@ -118,7 +118,248 @@
 
   <script>
     // ==========================================
-    // 1. ข้อมูลตั้งต้น (May-26 ถึง Dec-26)
+    // ใส่ URL ของ Google Apps Script ที่คัดลอกมาตรงนี้
     // ==========================================
+    const GOOGLE_SCRIPT_URL = "ใส่_URL_จาก_APPS_SCRIPT_ที่นี่";
+
     const DEFAULT_DATA = {
       months: [
+        { id: "May-26", paid: { JINNY: true, MILK: true, MIX: true } },
+        { id: "Jun-26", paid: { JINNY: true, MILK: true, MIX: true } },
+        { id: "Jul-26", paid: { JINNY: true, MILK: true, MIX: true } },
+        { id: "Aug-26", paid: { JINNY: true, MILK: true, MIX: true } },
+        { id: "Sep-26", paid: { JINNY: true, MILK: true, MIX: true } },
+        { id: "Oct-26", paid: { JINNY: true, MILK: true, MIX: true } },
+        { id: "Nov-26", paid: { JINNY: true, MILK: true, MIX: true } },
+        { id: "Dec-26", paid: { JINNY: true, MILK: true, MIX: true } }
+      ],
+      activities: [
+        { id: "act-1", month: "Jun-26", member: "MIX", desc: "รายจ่ายประจำเดือน Jun-26 (คลิกแก้ไขรายละเอียดได้)", amount: 1020, updatedAt: "2026-06-01" },
+        { id: "act-2", month: "Jul-26", member: "JINNY", desc: "รายจ่ายประจำเดือน Jul-26 (คลิกแก้ไขรายละเอียดได้)", amount: 1770, updatedAt: "2026-07-01" },
+        { id: "act-3", month: "Aug-26", member: "MILK", desc: "รายจ่ายประจำเดือน Aug-26 (คลิกแก้ไขรายละเอียดได้)", amount: 1020, updatedAt: "2026-08-01" },
+        { id: "act-4", month: "Sep-26", member: "MIX", desc: "รายจ่ายประจำเดือน Sep-26 (คลิกแก้ไขรายละเอียดได้)", amount: 6620, updatedAt: "2026-09-01" },
+        { id: "act-5", month: "Oct-26", member: "JINNY", desc: "รายจ่ายประจำเดือน Oct-26 (คลิกแก้ไขรายละเอียดได้)", amount: 1480, updatedAt: "2026-10-01" }
+      ]
+    };
+
+    const LOCAL_CACHE_KEY = "jinny_milk_mix_gsheet_v1";
+    let appState = JSON.parse(localStorage.getItem(LOCAL_CACHE_KEY)) || JSON.parse(JSON.stringify(DEFAULT_DATA));
+    let isSaving = false;
+
+    function setSyncStatus(status, text) {
+      const dot = document.getElementById("sync-dot");
+      const label = document.getElementById("sync-text");
+      if (label) label.textContent = text;
+      if (dot) {
+        dot.className = "w-2 h-2 rounded-full " + (
+          status === "online" ? "bg-emerald-400" :
+          status === "saving" ? "bg-amber-300 animate-ping" : "bg-rose-400"
+        );
+      }
+    }
+
+    async function initCloudSync() {
+      renderAll(); // แสดงข้อมูลทันทีไม่รอโหลด
+      if (!GOOGLE_SCRIPT_URL || !GOOGLE_SCRIPT_URL.startsWith("http")) {
+        setSyncStatus("offline", "โหมดใช้งานในเครื่อง (ยังไม่ได้ใส่ลิงก์ Apps Script)");
+        return;
+      }
+
+      setSyncStatus("saving", "กำลังซิงค์กับ Google Sheets...");
+      try {
+        const res = await fetch(GOOGLE_SCRIPT_URL);
+        const data = await res.json();
+        if (data && data.months && Array.isArray(data.months)) {
+          appState = data;
+          localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify(appState));
+          renderAll();
+        } else {
+          // บันทึกข้อมูลตั้งต้นลง Google Sheets ครั้งแรก
+          await saveState(true);
+        }
+        setSyncStatus("online", "ซิงค์ Google Sheets เรียลไทม์");
+        setInterval(fetchLatestData, 5000);
+      } catch (err) {
+        setSyncStatus("offline", "เชื่อมต่อ Google Sheets ไม่สำเร็จ");
+      }
+    }
+
+    async function fetchLatestData() {
+      if (isSaving || !GOOGLE_SCRIPT_URL.startsWith("http")) return;
+      try {
+        const res = await fetch(GOOGLE_SCRIPT_URL);
+        const data = await res.json();
+        if (data && data.months && JSON.stringify(data) !== JSON.stringify(appState)) {
+          appState = data;
+          localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify(appState));
+          renderAll();
+        }
+      } catch (e) {}
+    }
+
+    async function saveState(silent = false) {
+      localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify(appState));
+      if (!silent) renderAll();
+      if (!GOOGLE_SCRIPT_URL || !GOOGLE_SCRIPT_URL.startsWith("http")) return;
+
+      isSaving = true;
+      setSyncStatus("saving", "กำลังบันทึกข้อมูล...");
+      try {
+        await fetch(GOOGLE_SCRIPT_URL, {
+          method: "POST",
+          body: JSON.stringify(appState)
+        });
+        setSyncStatus("online", "บันทึกข้อมูลตรงกันทุกคนแล้ว");
+      } catch (e) {
+        setSyncStatus("offline", "บันทึกไม่สำเร็จ");
+      } finally {
+        isSaving = false;
+      }
+    }
+
+    function togglePaid(monthIndex, member) {
+      appState.months[monthIndex].paid[member] = !appState.months[monthIndex].paid[member];
+      saveState();
+    }
+
+    function addNewMonth() {
+      const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+      const lastMonth = appState.months[appState.months.length - 1].id;
+      const [mStr, yStr] = lastMonth.split("-");
+      let mIdx = monthNames.indexOf(mStr) + 1;
+      let year = parseInt(yStr, 10);
+      if (mIdx >= 12) { mIdx = 0; year += 1; }
+      const nextId = `${monthNames[mIdx]}-${String(year).padStart(2, "0")}`;
+
+      if (appState.months.some(m => m.id === nextId)) return;
+      appState.months.push({ id: nextId, paid: { JINNY: false, MILK: false, MIX: false } });
+      saveState();
+    }
+
+    function handleAddActivity(e) {
+      e.preventDefault();
+      const member = document.getElementById("input-member").value;
+      const month = document.getElementById("input-month").value;
+      const desc = document.getElementById("input-desc").value.trim();
+      const amount = parseFloat(document.getElementById("input-amount").value) || 0;
+
+      if (!desc) return;
+      appState.activities.unshift({
+        id: "act-" + Date.now(),
+        month,
+        member,
+        desc,
+        amount,
+        updatedAt: new Date().toLocaleDateString("th-TH")
+      });
+
+      document.getElementById("input-desc").value = "";
+      document.getElementById("input-amount").value = "0";
+      saveState();
+    }
+
+    function editActivity(id) {
+      const item = appState.activities.find(a => a.id === id);
+      if (!item) return;
+      const newDesc = prompt("แก้ไขรายละเอียดกิจกรรม / รายจ่าย:", item.desc);
+      if (newDesc === null) return;
+      const newAmountStr = prompt("แก้ไขจำนวนเงิน (บาท):", item.amount);
+      if (newAmountStr === null) return;
+
+      item.desc = newDesc.trim() || item.desc;
+      item.amount = parseFloat(newAmountStr) || 0;
+      item.updatedAt = new Date().toLocaleDateString("th-TH");
+      saveState();
+    }
+
+    function deleteActivity(id) {
+      if (!confirm("ต้องการลบรายการนี้ใช่หรือไม่?")) return;
+      appState.activities = appState.activities.filter(a => a.id !== id);
+      saveState();
+    }
+
+    function renderAll() {
+      let totalIncome = 0;
+      let totalExpense = 0;
+
+      const monthSelect = document.getElementById("input-month");
+      const currentSelected = monthSelect.value;
+      monthSelect.innerHTML = appState.months.map(m => `<option value="${m.id}">${m.id}</option>`).join("");
+      if (currentSelected && appState.months.some(m => m.id === currentSelected)) {
+        monthSelect.value = currentSelected;
+      }
+
+      const tbody = document.getElementById("monthly-table-body");
+      tbody.innerHTML = appState.months.map((m, idx) => {
+        const paidCount = ["JINNY", "MILK", "MIX"].filter(name => m.paid[name]).length;
+        const income = paidCount * 2000;
+        const expense = appState.activities
+          .filter(a => a.month === m.id)
+          .reduce((sum, a) => sum + (Number(a.amount) || 0), 0);
+        const balance = income - expense;
+
+        totalIncome += income;
+        totalExpense += expense;
+
+        const badges = ["JINNY", "MILK", "MIX"].map(name => {
+          const isPaid = m.paid[name];
+          return `
+            <button onclick="togglePaid(${idx}, '${name}')"
+              class="px-2.5 py-1 rounded-lg text-xs font-semibold transition ${
+                isPaid ? "bg-emerald-100 text-emerald-700 hover:bg-emerald-200" : "bg-slate-100 text-slate-400 hover:bg-slate-200"
+              }">
+              ${isPaid ? "✓" : "✕"} ${name}
+            </button>
+          `;
+        }).join(" ");
+
+        return `
+          <tr class="hover:bg-slate-50/70">
+            <td class="py-3 px-4 font-semibold text-slate-800">${m.id}</td>
+            <td class="py-3 px-4 text-center space-x-1">${badges}</td>
+            <td class="py-3 px-4 text-right font-medium text-emerald-600">${income.toLocaleString()} ฿</td>
+            <td class="py-3 px-4 text-right font-medium text-rose-600">${expense.toLocaleString()} ฿</td>
+            <td class="py-3 px-4 text-right font-bold ${balance >= 0 ? "text-slate-800" : "text-rose-600"}">${balance.toLocaleString()} ฿</td>
+          </tr>
+        `;
+      }).join("");
+
+      document.getElementById("total-income").textContent = `${totalIncome.toLocaleString()} ฿`;
+      document.getElementById("total-expense").textContent = `${totalExpense.toLocaleString()} ฿`;
+      document.getElementById("net-balance").textContent = `${(totalIncome - totalExpense).toLocaleString()} ฿`;
+
+      const listEl = document.getElementById("activity-list");
+      if (appState.activities.length === 0) {
+        listEl.innerHTML = `<p class="p-6 text-center text-sm text-slate-400">ยังไม่มีรายการกิจกรรม</p>`;
+      } else {
+        listEl.innerHTML = appState.activities.map(act => {
+          const badgeColor =
+            act.member === "JINNY" ? "bg-pink-100 text-pink-700" :
+            act.member === "MILK" ? "bg-sky-100 text-sky-700" : "bg-amber-100 text-amber-700";
+          return `
+            <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50">
+              <div class="space-y-1">
+                <div class="flex items-center gap-2">
+                  <span class="px-2 py-0.5 rounded-md text-xs font-bold ${badgeColor}">${act.member}</span>
+                  <span class="text-xs font-semibold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-md">${act.month}</span>
+                  <span class="text-xs text-slate-400">อัปเดต: ${act.updatedAt || "-"}</span>
+                </div>
+                <p class="text-sm font-medium text-slate-800">${act.desc}</p>
+              </div>
+              <div class="flex items-center gap-3 self-end sm:self-center">
+                <span class="text-sm font-bold ${act.amount > 0 ? "text-rose-600" : "text-slate-500"}">
+                  ${act.amount > 0 ? "-" + Number(act.amount).toLocaleString() + " ฿" : "กิจกรรมทั่วไป"}
+                </span>
+                <button onclick="editActivity('${act.id}')" class="text-xs px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium">แก้ไข</button>
+                <button onclick="deleteActivity('${act.id}')" class="text-xs px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 font-medium">ลบ</button>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+    }
+
+    initCloudSync();
+  </script>
+</body>
+</html>
